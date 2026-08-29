@@ -215,6 +215,31 @@ describe('loadProfile', () => {
       .toBe('live')
   })
 
+  it('auto-initializes factory from its own template without Flow or ERP bundles', () => {
+    const anchor = stageInstallation({})
+    const home = tmp()
+    expect(PROFILE_TEMPLATES.factory).toEqual({
+      bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app'],
+      patchReload: 'live',
+    })
+    try {
+      loadProfile('t', 'factory', anchor, home)
+    } catch {
+      // Resolution failure is the plain-Node outcome for this empty anchor.
+    }
+    const manifest = readProfileManifest('t', resolveProfileDir('factory', home)).dsh?.profile
+    const bundles = manifest?.bundles ?? []
+    expect(bundles).toEqual([...PROFILE_TEMPLATES.factory?.bundles ?? []])
+    expect(manifest?.patchReload).toBe('live')
+    const banned = ['flow', 'erp', 'frappe', 'kb', 'dbhub', 'channels', 'nocobase']
+    for (const packageName of bundles) {
+      const haystack = packageName.toLowerCase()
+      for (const fragment of banned) {
+        expect(haystack, packageName).not.toContain(fragment)
+      }
+    }
+  })
+
   it('normalizes only the exact installation-owned headless bundle tuple', () => {
     const anchor = stageInstallation({
       '@deepseek-ai/dsh-base': { patch: '[]\n' },
